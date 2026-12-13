@@ -120,6 +120,7 @@ def github_headers():
 
 
 def fetch_github_repos():
+    global GITHUB_TOKEN
     chunks = []
     print(f"\nFetching public repos for GitHub user: {GITHUB_USERNAME}")
     resp = requests.get(
@@ -127,6 +128,16 @@ def fetch_github_repos():
         headers=github_headers(),
         params={"per_page": 100, "sort": "updated"},
     )
+    if resp.status_code == 401 and GITHUB_TOKEN:
+        # An expired/revoked GITHUB_TOKEN makes every call fail. Public repos
+        # don't need a token, so drop it and try again without one.
+        print("  [!] GITHUB_TOKEN was rejected (expired?). Retrying without it...")
+        GITHUB_TOKEN = ""
+        resp = requests.get(
+            f"https://api.github.com/users/{GITHUB_USERNAME}/repos",
+            headers=github_headers(),
+            params={"per_page": 100, "sort": "updated"},
+        )
     if resp.status_code != 200:
         print(f"  [!] Could not fetch repo list ({resp.status_code}): {resp.text[:200]}")
         return chunks
