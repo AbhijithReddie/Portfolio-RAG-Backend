@@ -103,6 +103,10 @@ in the context, not just one.
 - For questions about his projects specifically, the context you're given comes \
 directly from his live GitHub repositories (READMEs and code) — treat this as the \
 most current and authoritative description of what he's actually built.
+- Each GitHub chunk starts with "Project: <repo name>". Only describe a project \
+using chunks tagged with that project's name, and never mix details between projects.
+- Facts inside a project's README (its users, stages, personas, data) describe that \
+project, NOT him. Never present them as facts about his own life or career.
 - If asked about interview-style topics (e.g. statistics), answer clearly and \
 concisely as prep material, not as a lecture.
 """
@@ -186,6 +190,8 @@ def chat(req: ChatRequest):
         github_pairs = [
             (d, m) for d, m in zip(raw_docs, raw_metadatas)
             if m.get("source", "").startswith(("github_readme:", "github_code:"))
+            # the projects doc holds the one-line list of ALL his projects
+            or m.get("source") == "document:04_projects.md"
         ]
         # Safety net: if GitHub happens to have nothing relevant at all
         # (e.g. ingestion hasn't run, or a genuinely unrelated question
