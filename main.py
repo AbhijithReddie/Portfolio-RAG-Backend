@@ -23,7 +23,8 @@ load_dotenv()
 
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
-CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-2.5-flash")
+# gemini-2.5-flash is retired for new API keys; 3.5 Flash-Lite is the fast, low-cost 3.x model.
+CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-3.5-flash-lite")
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "*")
 CHROMA_DIR = os.path.join(os.path.dirname(__file__), "chroma_db")
 COLLECTION_NAME = "portfolio_knowledge"
@@ -203,7 +204,8 @@ def chat(req: ChatRequest):
             contents=f"CONTEXT:\n{context}\n\nVISITOR QUESTION:\n{query}",
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT,
-                temperature=0.4,
+                # Gemini 3.x models no longer accept the old sampling settings
+                # (temperature etc.), so only the output length is set here.
                 max_output_tokens=1024,
             ),
         )
