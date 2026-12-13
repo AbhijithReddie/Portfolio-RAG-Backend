@@ -9,6 +9,7 @@ This exposes POST /api/chat which the portfolio's chat widget calls.
 """
 
 import os
+import re
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,7 +23,7 @@ load_dotenv()
 
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
-CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-3.6-flash")
+CHAT_MODEL = os.getenv("CHAT_MODEL", "gemini-2.5-flash")
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "*")
 CHROMA_DIR = os.path.join(os.path.dirname(__file__), "chroma_db")
 COLLECTION_NAME = "portfolio_knowledge"
@@ -34,6 +35,9 @@ COLLECTION_NAME = "portfolio_knowledge"
 RAW_CANDIDATES = 40
 MAX_CHUNKS_PER_SOURCE = 2
 FINAL_CONTEXT_CHUNKS = 12
+
+# Keeps one visitor from sending huge prompts that burn the free Gemini quota.
+MAX_MESSAGE_CHARS = 500
 
 # Questions about "projects" should be answered from LIVE GitHub content
 # (READMEs + actual code) rather than the manually-written knowledge docs
@@ -146,8 +150,9 @@ def diversify_results(docs: list[str], metadatas: list[dict]) -> tuple[list[str]
 def is_project_query(query: str) -> bool:
     """Detects whether a question is asking about his projects — if so,
     we restrict retrieval to GitHub-sourced chunks only (see chat())."""
+    # Whole-word match, so "app" doesn't match "approach" or "happy".
     q = query.lower()
-    return any(kw in q for kw in PROJECT_QUERY_KEYWORDS)
+    return any(re.search(rf"\b{re.escape(kw)}\b", q) for kw in PROJECT_QUERY_KEYWORDS)
 
 
 @app.get("/")
@@ -166,6 +171,8 @@ def chat(req: ChatRequest):
     query = req.message.strip()
     if not query:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    if len(query) > MAX_MESSAGE_CHARS:
+        raise HTTPException(status_code=400, detail=f"Please keep questions under {MAX_MESSAGE_CHARS} characters.")
 
     results = collection.query(query_texts=[query], n_results=RAW_CANDIDATES)
     raw_docs = results.get("documents", [[]])[0]
@@ -190,15 +197,23 @@ def chat(req: ChatRequest):
 
     context = "\n\n---\n\n".join(retrieved_docs) if retrieved_docs else "No relevant context found."
 
-    response = client.models.generate_content(
-        model=CHAT_MODEL,
-        contents=f"CONTEXT:\n{context}\n\nVISITOR QUESTION:\n{query}",
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            temperature=0.4,
-            max_output_tokens=1024,
-        ),
-    )
+    try:
+        response = client.models.generate_content(
+            model=CHAT_MODEL,
+            contents=f"CONTEXT:\n{context}\n\nVISITOR QUESTION:\n{query}",
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.4,
+                max_output_tokens=1024,
+            ),
+        )
+    except Exception as e:
+        # e.g. free-tier quota hit (429) or a retired model name
+        print(f"[chat] Gemini call failed: {e}")
+        raise HTTPException(status_code=503, detail="The assistant is busy right now. Please try again in a minute.")
 
     reply = response.text
+    if not reply:
+        # Gemini returns no text when a reply is blocked or cut off
+        reply = "Sorry, I couldn't answer that one. Please try rephrasing, or reach out to him through the contact section."
     return ChatResponse(reply=reply, sources=list(dict.fromkeys(retrieved_sources)))

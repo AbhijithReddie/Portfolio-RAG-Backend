@@ -47,6 +47,12 @@ COLLECTION_NAME = "portfolio_knowledge"
 CODE_EXTENSIONS = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".ipynb", ".md"}
 MAX_FILE_CHARS = 8000       # skip/trim huge files (e.g. generated notebooks)
 MAX_FILES_PER_REPO = 12     # keep ingestion fast and cheap
+# Embedding every code file made the Render build run 13+ minutes and fail on
+# Gemini's free-tier limits. READMEs already describe each project well, so code
+# files are off by default. Set INCLUDE_CODE_FILES=true to turn them back on.
+INCLUDE_CODE_FILES = os.getenv("INCLUDE_CODE_FILES", "false").lower() == "true"
+# Repos that shouldn't be ingested (e.g. this backend itself)
+SKIP_REPOS = {"Portfolio-RAG-Backend"}
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +131,7 @@ def fetch_github_repos():
         print(f"  [!] Could not fetch repo list ({resp.status_code}): {resp.text[:200]}")
         return chunks
 
-    repos = [r for r in resp.json() if not r.get("fork")]
+    repos = [r for r in resp.json() if not r.get("fork") and r["name"] not in SKIP_REPOS]
     print(f"  Found {len(repos)} repos")
 
     for repo in repos:
@@ -141,6 +147,9 @@ def fetch_github_repos():
         if readme_resp.status_code == 200 and readme_resp.text.strip():
             text = f"Project: {repo_name}\nDescription: {repo.get('description') or 'N/A'}\n\n{readme_resp.text}"
             chunks.extend(chunk_markdown(text, source=f"github_readme:{repo_name}"))
+
+        if not INCLUDE_CODE_FILES:
+            continue
 
         # Source files (walk the repo tree, filter by extension, cap count/size)
         tree_resp = requests.get(
@@ -178,33 +187,37 @@ def fetch_github_repos():
 def portfolio_content():
     sections = {
         "about": (
-            "Sai Abhijith Reddy Chinthakuntla is a Computer Science graduate and "
-            "aspiring Data Scientist with a strong interest in turning data into "
-            "meaningful insights and practical solutions. He enjoys working with "
-            "Python, SQL, data analytics, machine learning, and data visualization. "
-            "He is currently pursuing a Data Analytics & Data Science course at "
-            "Imarticus Learning, Hyderabad."
+            "Sai Abhijith Reddy Chinthakuntla is an Analytics & AI Engineer based in "
+            "Hyderabad, working across data analytics, data engineering and AI "
+            "engineering. He is a Computer Science Engineer (B.Tech, CGPA 9.21/10), a "
+            "Databricks Certified Data Engineer and an AWS Certified Developer. He builds "
+            "data pipelines, analytics dashboards, machine learning models and "
+            "LLM-powered apps."
+        ),
+        "experience": (
+            "He works as an Associate AI Operations Engineer (part-time, contract) at "
+            "Datameadows (Laksh Analytics LLP) since December 2026, and as an AI Intern at "
+            "Imarticus Learning since October 2026, where he built the AI Career Profiler "
+            "end to end in a team of 3 for BELLS Tech, Singapore."
         ),
         "education": (
-            "Bachelor of Technology in Computer Science & Engineering from CVR "
-            "College of Engineering, Hyderabad. He is also currently enrolled in a "
-            "Data Analytics & Data Science program at Imarticus Learning, Hyderabad, "
-            "covering statistics, Python for data science, SQL, machine learning, "
-            "and business analytics."
+            "B.Tech in Computer Science & Engineering from CVR College of Engineering "
+            "(JNTU), Hyderabad, 2021-2025, CGPA 9.21/10. He is pursuing the Postgraduate "
+            "Program in Data Science & Analytics with GenAI at Imarticus Learning, Hyderabad."
         ),
         "skills": (
-            "His core skills include Python, SQL, Machine Learning, Data Analytics, "
-            "Data Visualization, JavaScript, Java, Statistics, Git & GitHub, and "
-            "Excel / Power BI."
+            "His core skills include Python, SQL, Power BI and Excel, machine learning "
+            "(scikit-learn, TensorFlow, OpenCV), statistics, LangChain and LangGraph, "
+            "generative and agentic AI, Databricks, AWS, FastAPI and Flask, and Git & GitHub."
         ),
         "status": (
-            "He is currently open to Data Analyst and Data Science roles. He is "
+            "He is open to Analytics Engineer, Data Engineer and AI Engineer roles. He is "
             "based in Hyderabad, Telangana, India."
         ),
         "contact": (
-            "You can contact him at abhijithreddychinthakuntla@gmail.com, connect "
-            "on LinkedIn at linkedin.com/in/abhijithreddych, or view his work on "
-            "GitHub at github.com/AbhijithReddie."
+            "You can contact him at abhijithreddychinthakuntla@gmail.com, call him on "
+            "+91 63050 59871, connect on LinkedIn at linkedin.com/in/abhijithreddych, or "
+            "view his work on GitHub at github.com/AbhijithReddie."
         ),
     }
     chunks = []
@@ -276,8 +289,8 @@ def build_vectorstore(all_chunks):
     # Small batches + a pause between them keeps us comfortably under
     # Gemini's free-tier "100 embedding requests/minute" limit. The
     # retry logic above is a safety net if we still get rate-limited.
-    batch_size = 10
-    pause_seconds = 8
+    batch_size = 20
+    pause_seconds = 4
     for i in range(0, len(all_chunks), batch_size):
         batch = all_chunks[i:i + batch_size]
         ids = [f"chunk-{i + j}" for j in range(len(batch))]

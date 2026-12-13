@@ -14,6 +14,7 @@
 - MongoDB / MongoDB Atlas
 
 ## Data and Analytics
+- Pandas, NumPy, Matplotlib, Seaborn
 - Excel
 - SQL / MySQL
 - PostgreSQL
@@ -67,6 +68,21 @@ The preferred progression has included:
 8. Terraform
 9. Networking and troubleshooting
 10. Production-oriented cloud/DevOps projects
+
+## AI Engineering
+- LangChain, LangGraph, LangSmith
+- OpenAI API, Google Gemini, Groq
+- RAG (retrieval-augmented generation) with vector stores such as ChromaDB
+- Multi-agent systems and agentic AI
+- FastAPI and Flask backends for AI apps
+
+## Machine Learning and Deep Learning
+- Scikit-learn, TensorFlow, OpenCV
+- LightGBM, Optuna and SHAP (used in the payment fraud detection project)
+
+## Data Engineering
+- Databricks (Databricks Certified Data Engineer – Associate)
+- Supabase, MySQL, PostgreSQL
 
 ## GenAI Learning
 Current interest includes:
