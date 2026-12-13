@@ -157,7 +157,12 @@ def fetch_github_repos():
         )
         if readme_resp.status_code == 200 and readme_resp.text.strip():
             text = f"Project: {repo_name}\nDescription: {repo.get('description') or 'N/A'}\n\n{readme_resp.text}"
-            chunks.extend(chunk_markdown(text, source=f"github_readme:{repo_name}"))
+            # Tag every README chunk with its repo name, not just the first one,
+            # so the model never mixes up which project a section belongs to.
+            for c in chunk_markdown(text, source=f"github_readme:{repo_name}"):
+                if not c["text"].startswith("Project:"):
+                    c["text"] = f"Project: {repo_name}\n{c['text']}"
+                chunks.append(c)
 
         if not INCLUDE_CODE_FILES:
             continue
