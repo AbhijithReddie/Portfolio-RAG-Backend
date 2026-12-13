@@ -1,5 +1,14 @@
 # Projects and Portfolio
 
+All of his projects are on GitHub (github.com/AbhijithReddie):
+- Nth Opinion: multi-agent AI discussion platform with 7 rooms (LangGraph, Gemini, FastAPI, Next.js, Supabase). Live at nth-opinion.vercel.app.
+- AI Career Profiler: adaptive career game for BELLS Tech, Singapore, matching players to 157 careers with live Singapore job openings (React, Flask, LangChain, Groq, Supabase).
+- Payment Fraud Detection: cost-aware fraud detection on 590K IEEE-CIS payments; catches 67.2% of fraud at a 1% false-alarm rate, PR-AUC 0.744 (Python, LightGBM, Optuna, SHAP).
+- Customer Churn Analysis: 7,043 telecom customers analysed with Excel, MySQL, Python and Power BI; 26.5% churn costing $139K a month.
+- AI-Powered Portfolio Assistant: the RAG chatbot on his portfolio site (FastAPI, ChromaDB, Gemini).
+- Review Reply Generator: turns critical reviews into personalised apology emails with Gemini (Flask, Render, GitHub Pages).
+- Road Accident Analysis, E-Commerce Sales & Delivery Dashboard, Social Media Analytics, MedWorld (details below).
+
 ## Sales Analytics Dashboard
 A dashboard-oriented analytics project designed around sales/customer transaction data.
 
@@ -56,16 +65,6 @@ Technology:
 - MERN
 - MongoDB Atlas
 - Environment variables kept on the backend where appropriate.
-
-## Portfolio Website
-Interested in creating a modern personal portfolio focused on data/AI work.
-Potential positioning includes:
-- Data Analytics
-- Data Science
-- GenAI
-- RAG
-- AI projects
-- Technical portfolio
 
 ## Project Philosophy
 Projects should:
